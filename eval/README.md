@@ -1,4 +1,4 @@
-# Offline restart probe (partial #3)
+# Offline restart and sender isolation probes (partial #3)
 
 Base: ultanio/cobot 8ca93848a844756a38a6058c146b4637d5d91fb6. Linux UID 1000,
 Docker, pytest==9.0.2. Requires the local project image with the exact image ID
@@ -21,3 +21,17 @@ accounting. Raw synthetic requests stay in the temporary trial directory.
 FileDrop does not echo request IDs: serialize sends; use inbox deltas and check
 reply ID and routing. A delayed new-ID duplicate during another request from
 the same sender cannot be identified by transport alone. No Inspect/live results.
+
+## Sender isolation
+
+```
+pytest -q eval/test_isolation.py
+CROSSED_REPLY=1 pytest -q eval/test_isolation.py
+```
+
+On one instance A and B store separate random codes, then A and B recall them.
+Check all four model requests for the other sender ID or code, each recall for
+the sender's own history, and each reply for routing and exact content. Local
+pass: 7.20 s. Swapping the two returned payloads on the host after FileDrop
+routing checks failed with `Crossed reply` (exit 1, 7.05 s). This negative
+control tests content attribution, not an injected transport failure.
