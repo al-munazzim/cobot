@@ -1,0 +1,23 @@
+# Offline restart probe (partial #3)
+
+Base: ultanio/cobot 8ca93848a844756a38a6058c146b4637d5d91fb6. Linux UID 1000,
+Docker, pytest==9.0.2. Requires the local project image with the exact image ID
+in driver.py (1a53072b1c3c…); no pull. This is not yet a portable image build.
+The entry point also checks the concatenated sorted cobot/**/*.py source hash.
+Run from repository root with Docker access (EVAL_SUDO=1 for sudo -n docker):
+
+```
+pytest -q eval/test_memory.py
+MISSING_HISTORY=1 pytest -q eval/test_memory.py
+```
+
+Local run: pass in 11.81 s; replacing retained state with a clean directory
+failed specifically at `Missing restored history` (exit 1, 7.56 s). The positive
+case checks exact recall, previous user input in the actual PPQ request, and
+absence after clean reset. Each boot checks readiness with a new sender.
+Resolved plugins: config, communication, logger, workspace, session, persistence,
+context, ppq, filedrop, loop. No tool provider. Scripted loopback model, no token
+accounting. Raw synthetic requests stay in the temporary trial directory.
+FileDrop does not echo request IDs: serialize sends; use inbox deltas and check
+reply ID and routing. A delayed new-ID duplicate during another request from
+the same sender cannot be identified by transport alone. No Inspect/live results.
