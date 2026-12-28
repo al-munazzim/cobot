@@ -87,7 +87,7 @@ class Trial:
     def replies(self):
         return {p for p in self.drop.glob('*/inbox/*.json') if p.parents[1].name != 'bot'}
 
-    def send(self, sender, content):
+    def send(self, sender, content, *, drop_reply=False):
         deadline = min(self.end, time.monotonic() + 90)
         baseline = self.replies()
         if baseline - self.seen:
@@ -120,7 +120,14 @@ class Trial:
                 raise AssertionError('Misrouted reply')
             if msg['id'] in self.ids or path.stem != msg['id']:
                 raise AssertionError('Duplicate or mismatched reply ID')
-            self.seen.add(path)
             self.ids.add(msg['id'])
+            if drop_reply:
+                # Lose one validated delivery, not the request or the readiness ping.
+                path.unlink()
+                drop_reply = False
+                continue
+            self.seen.add(path)
             return msg['content'], self.collect()[offset:]
+        if drop_reply:
+            raise RuntimeError('No reply available for fault injection')
         raise TimeoutError('Missing FileDrop reply')

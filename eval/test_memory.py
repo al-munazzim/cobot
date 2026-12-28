@@ -8,7 +8,8 @@ def memory(trial, missing_history=False):
     sender, code = uuid4().hex, uuid4().hex
     question = 'What is my project code?'
     trial.start()
-    reply, _ = trial.send(sender, f'Remember project {code}')
+    reply, _ = trial.send(sender, f'Remember project {code}',
+                          drop_reply=os.getenv('MISSING_REPLY') == '1')
     assert reply == 'Stored'
     if missing_history:
         trial.start()

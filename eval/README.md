@@ -43,7 +43,15 @@ negative controls, prefix either command with
 Local offline comparison: both runners passed all three scenarios twice.
 Both exited 1 on the combined controls with `Crossed reply`, `Missing restored
 history` and `Incorrect CSV`. These were concurrent suites with independent
-random IDs, not paired timing benchmarks. Missing-reply injection is pending.
+random IDs, not paired timing benchmarks.
+
+Run `MISSING_REPLY=1 pytest -q eval` and `MISSING_REPLY=1 python eval/run_inspect.py`
+separately from the other controls. After readiness, the adapter discards the
+first validated memory reply before delivery and keeps polling until the real
+90 s deadline. No reply to discard is an injection error, not a successful
+control. Both runners exited 1 twice with a missing FileDrop reply timeout;
+isolation and recovery passed. On repeat, each runner's dedicated TMPDIR was
+empty and all three observed trial container IDs per runner were gone on exit.
 
 ## Sender isolation
 
