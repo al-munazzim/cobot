@@ -1,13 +1,14 @@
 import json
 import os
-from uuid import uuid4
+
 
 from driver import Trial
+from results import run_trial
 
 
-def isolation(trial, crossed_reply=False):
-    senders = [uuid4().hex for _ in range(2)]
-    codes = [uuid4().hex for _ in range(2)]
+def isolation(trial, rng, crossed_reply=False):
+    senders = [rng.randbytes(16).hex() for _ in range(2)]
+    codes = [rng.randbytes(16).hex() for _ in range(2)]
     assert len(set(senders + codes)) == 4
     trial.start()
     answers = []
@@ -39,10 +40,11 @@ def isolation(trial, crossed_reply=False):
         assert answer == codes[i], 'Incorrect sender recall'
 
 
-def sender_isolation():
+def sender_isolation(rng, counts):
     with Trial() as trial:
-        isolation(trial, os.getenv('CROSSED_REPLY') == '1')
+        isolation(trial, rng, os.getenv('CROSSED_REPLY') == '1')
+        counts.update(tool_calls=0, advertised_tools=trial.advertised)
 
 
 def test_sender_isolation():
-    sender_isolation()
+    run_trial(sender_isolation, 'pytest')

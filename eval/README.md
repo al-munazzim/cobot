@@ -53,6 +53,26 @@ control. Both runners exited 1 twice with a missing FileDrop reply timeout;
 isolation and recovery passed. On repeat, each runner's dedicated TMPDIR was
 empty and all three observed trial container IDs per runner were gone on exit.
 
+## Redacted offline results
+
+Run from a clean Git checkout. Use a fresh output file per invocation:
+
+```
+out=$(mktemp -d)
+EVAL_JSONL="$out/pytest.jsonl" pytest -q eval
+EVAL_JSONL="$out/inspect.jsonl" python eval/run_inspect.py
+```
+
+Both runners append one row per started scenario on return or exception,
+including teardown time. `revision` is Git HEAD, not a hash of local edits.
+The public synthetic seed drives fixture senders and codes, not transport IDs.
+`advertised_tools` sums definitions over non-readiness requests (2 × 6 for
+recovery); `tool_calls` counts handler events including the failed read (5),
+or zero without a tool provider. Incomplete measurements have a reason.
+Only fixed diagnostics are exported; do not publish raw runner logs.
+Check exit status and require all three distinct scenarios once each: skipped
+or never-started cases and hard interruptions can leave missing rows, not passes.
+
 ## Sender isolation
 
 ```

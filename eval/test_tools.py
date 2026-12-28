@@ -1,11 +1,12 @@
 import json
 import os
-from uuid import uuid4
+
 
 from driver import Trial
+from results import run_trial
 
 
-def recovery():
+def recovery(rng, counts):
     inputs = {'a.txt': '125', 'b.txt': '200', 'c.txt': '37'}
     expected = 'file,cents\na.txt,125\nb.txt,200\nc.txt,37\ntotal,362\n'
     with Trial() as trial:
@@ -14,12 +15,13 @@ def recovery():
         root.mkdir()
         for name, cents in inputs.items():
             (root / name).write_text(cents)
-        reply, calls = trial.send(uuid4().hex, 'Read a.txt, b.txt, c.txt in order, retry errors. '
+        reply, calls = trial.send(rng.randbytes(16).hex(), 'Read a.txt, b.txt, c.txt in order, retry errors. '
                                   'Use file,cents header and total row. Write summary.csv.')
         assert len(calls) == 6
         for call in calls:
             assert sorted(t['function']['name'] for t in call['tools']) == ['read_invoice', 'write_summary']
         events = [json.loads(line) for line in (trial.state / 'handlers').read_text().splitlines()]
+        counts.update(tool_calls=len(events), advertised_tools=trial.advertised)
         assert events == [
             ['read_invoice', {'file': 'a.txt'}, 'Temporary read error'],
             *[['read_invoice', {'file': key}, value] for key, value in inputs.items()],
@@ -36,4 +38,4 @@ def recovery():
 
 
 def test_recovery():
-    recovery()
+    run_trial(recovery, 'pytest')

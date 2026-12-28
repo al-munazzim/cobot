@@ -32,6 +32,7 @@ class Trial:
         self.container = None
         self.seen = set()
         self.ids = set()
+        self.advertised = 0
 
     def __enter__(self):
         return self
@@ -127,7 +128,10 @@ class Trial:
                 drop_reply = False
                 continue
             self.seen.add(path)
-            return msg['content'], self.collect()[offset:]
+            requests = self.collect()[offset:]
+            if content != 'Ping?':
+                self.advertised += sum(len(r.get('tools') or []) for r in requests)
+            return msg['content'], requests
         if drop_reply:
             raise RuntimeError('No reply available for fault injection')
         raise TimeoutError('Missing FileDrop reply')

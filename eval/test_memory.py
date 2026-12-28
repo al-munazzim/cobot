@@ -1,11 +1,12 @@
 import os
-from uuid import uuid4
+
 
 from driver import Trial
+from results import run_trial
 
 
-def memory(trial, missing_history=False):
-    sender, code = uuid4().hex, uuid4().hex
+def memory(trial, rng, missing_history=False):
+    sender, code = rng.randbytes(16).hex(), rng.randbytes(16).hex()
     question = 'What is my project code?'
     trial.start()
     reply, _ = trial.send(sender, f'Remember project {code}',
@@ -29,10 +30,11 @@ def memory(trial, missing_history=False):
     assert reply == 'Unknown'
 
 
-def restart_memory():
+def restart_memory(rng, counts):
     with Trial() as trial:
-        memory(trial, os.getenv('MISSING_HISTORY') == '1')
+        memory(trial, rng, os.getenv('MISSING_HISTORY') == '1')
+        counts.update(tool_calls=0, advertised_tools=trial.advertised)
 
 
 def test_restart_memory():
-    restart_memory()
+    run_trial(restart_memory, 'pytest')

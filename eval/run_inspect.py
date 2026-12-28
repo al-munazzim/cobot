@@ -7,6 +7,7 @@ from inspect_ai.dataset import Sample
 from inspect_ai.scorer import Score, accuracy, scorer
 from inspect_ai.solver import solver
 
+from results import run_trial
 from test_isolation import sender_isolation
 from test_memory import restart_memory
 from test_tools import recovery
@@ -18,7 +19,7 @@ CASES = {fn.__name__: fn for fn in (sender_isolation, restart_memory, recovery)}
 def run_cobot():
     async def solve(state, generate):
         try:
-            await asyncio.to_thread(CASES[state.sample_id])
+            await asyncio.to_thread(run_trial, CASES[state.sample_id], 'inspect-ai')
         except AssertionError as error:
             state.metadata['failure'] = str(error) or 'Scenario assertion failed'
         except TimeoutError:
