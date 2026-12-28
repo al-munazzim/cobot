@@ -20,7 +20,30 @@ context, ppq, filedrop, loop. No tool provider. Scripted loopback model, no toke
 accounting. Raw synthetic requests stay in the temporary trial directory.
 FileDrop does not echo request IDs: serialize sends; use inbox deltas and check
 reply ID and routing. A delayed new-ID duplicate during another request from
-the same sender cannot be identified by transport alone. No Inspect/live results.
+the same sender cannot be identified by transport alone. No live results.
+
+## Optional Inspect comparison
+
+Install `inspect-ai==0.3.298` in a separate venv (tested with Python 3.13).
+From the repository root, with the appropriate environment for each command:
+
+```
+pytest -q eval
+python eval/run_inspect.py
+```
+
+Each invocation creates fresh trials. The Inspect solver runs the same three
+host functions serially. It never calls `generate`: `mockllm/model` is an unused
+placeholder, not a substitute for Cobot. The scorer records assertion failures
+and timeouts as zero; the wrapper returns nonzero for failures, missing passing
+samples or runner errors. Inspect logs are temporary. To exercise all three
+negative controls, prefix either command with
+`MISSING_HISTORY=1 CROSSED_REPLY=1 BAD_CSV=1`.
+
+Local offline comparison: both runners passed all three scenarios twice.
+Both exited 1 on the combined controls with `Crossed reply`, `Missing restored
+history` and `Incorrect CSV`. These were concurrent suites with independent
+random IDs, not paired timing benchmarks. Missing-reply injection is pending.
 
 ## Sender isolation
 

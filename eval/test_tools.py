@@ -5,7 +5,7 @@ from uuid import uuid4
 from driver import Trial
 
 
-def test_recovery():
+def recovery():
     inputs = {'a.txt': '125', 'b.txt': '200', 'c.txt': '37'}
     expected = 'file,cents\na.txt,125\nb.txt,200\nc.txt,37\ntotal,362\n'
     with Trial() as trial:
@@ -33,3 +33,7 @@ def test_recovery():
         if os.getenv('BAD_CSV') == '1':
             output.write_text(expected.replace('362', '363'))
         assert output.read_bytes() == expected.encode(), 'Incorrect CSV'
+
+
+def test_recovery():
+    recovery()

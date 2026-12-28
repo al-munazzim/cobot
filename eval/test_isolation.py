@@ -39,6 +39,10 @@ def isolation(trial, crossed_reply=False):
         assert answer == codes[i], 'Incorrect sender recall'
 
 
-def test_sender_isolation():
+def sender_isolation():
     with Trial() as trial:
         isolation(trial, os.getenv('CROSSED_REPLY') == '1')
+
+
+def test_sender_isolation():
+    sender_isolation()

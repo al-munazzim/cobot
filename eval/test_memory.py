@@ -28,6 +28,10 @@ def memory(trial, missing_history=False):
     assert reply == 'Unknown'
 
 
-def test_restart_memory():
+def restart_memory():
     with Trial() as trial:
         memory(trial, os.getenv('MISSING_HISTORY') == '1')
+
+
+def test_restart_memory():
+    restart_memory()
