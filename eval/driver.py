@@ -48,12 +48,18 @@ class Trial:
                 docker('stop', '-t', '1', self.container)
             self.container = None
 
-    def start(self):
+    def start(self, *, invoices=False):
         self.stop()
         self.state = self.root / uuid4().hex
         self.state.mkdir()
         (self.state / '.cobot').mkdir()
-        (self.state / '.cobot/cobot.yml').write_text(CONFIG)
+        config = CONFIG
+        self.extra = []
+        if invoices:
+            plugin = Path(__file__).with_name('invoice_tools.py').resolve()
+            self.extra = ['-v', f'{plugin}:/fixtures/invoice_tools.py:ro', '-e', 'PYTHONPATH=/fixtures']
+            config = config.replace('loop]', 'loop, invoice_tools]\n  external: [invoice_tools]')
+        (self.state / '.cobot/cobot.yml').write_text(config)
 
         self.drop = self.state / 'drop'
         self.restart()
@@ -69,7 +75,7 @@ class Trial:
             '--cpus=1', '--pids-limit=64', '--log-opt=max-size=1m',
             '-e', 'HOME=/trial', '-e', 'COBOT_WORKSPACE=/trial/workspace',
             '-v', f'{self.state}:/trial', '-v', f'{stub}:/offline.py:ro',
-            '--entrypoint=python', IMAGE, '/offline.py',
+            *self.extra, '--entrypoint=python', IMAGE, '/offline.py',
         )
         reply, _ = self.send(uuid4().hex, 'Ping?')
         if reply != 'Pong':

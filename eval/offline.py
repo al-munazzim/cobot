@@ -8,6 +8,27 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 
+def invoice_turn(messages):
+    results = [m['content'] for m in messages if m['role'] == 'tool']
+    step = len(results)
+    if step and results[0] != 'Temporary read error':
+        return {'role': 'assistant', 'content': 'Unexpected first result'}
+    if step < 4:
+        name = 'read_invoice'
+        args = {'file': ['a.txt', 'a.txt', 'b.txt', 'c.txt'][step]}
+    elif step == 4 and all(v.isdecimal() for v in results[1:]):
+        name = 'write_summary'
+        rows = ''.join(f'{key}.txt,{v}\n' for key, v in zip('abc', results[1:]))
+        args = {'csv': f'file,cents\n{rows}total,{sum(map(int, results[1:]))}\n'}
+    else:
+        ok = step == 5 and results[-1] == 'Written'
+        return {'role': 'assistant', 'content': 'Done' if ok else 'Unexpected result'}
+    return {'role': 'assistant', 'content': '', 'tool_calls': [{
+        'id': f'call_{step}', 'type': 'function',
+        'function': {'name': name, 'arguments': json.dumps(args)},
+    }]}
+
+
 class Model(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != '/v1/chat/completions':
@@ -28,7 +49,10 @@ class Model(BaseHTTPRequestHandler):
         else:
             text = 'Unexpected input'
         message = {'role': 'assistant', 'content': text}
-        body = json.dumps({'choices': [{'message': message, 'finish_reason': 'stop'}]}).encode()
+        if prompt.endswith('Write summary.csv.'):
+            message = invoice_turn(req['messages'])
+        reason = 'tool_calls' if message.get('tool_calls') else 'stop'
+        body = json.dumps({'choices': [{'message': message, 'finish_reason': reason}]}).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))

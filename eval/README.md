@@ -1,4 +1,4 @@
-# Offline restart and sender isolation probes (partial #3)
+# Offline Cobot probes (partial #3)
 
 Base: ultanio/cobot 8ca93848a844756a38a6058c146b4637d5d91fb6. Linux UID 1000,
 Docker, pytest==9.0.2. Requires the local project image with the exact image ID
@@ -35,3 +35,17 @@ the sender's own history, and each reply for routing and exact content. Local
 pass: 7.20 s. Swapping the two returned payloads on the host after FileDrop
 routing checks failed with `Crossed reply` (exit 1, 7.05 s). This negative
 control tests content attribution, not an injected transport failure.
+
+## Invoice recovery
+
+```
+pytest -q eval
+BAD_CSV=1 pytest -q eval/test_tools.py
+```
+
+Only this scenario loads the read-only external `invoice_tools` plugin.
+Check both advertised tools on six model requests separately from the five
+handler events: transient error, retry, two more reads and one exclusive
+write. Check the invoice directory contents, unchanged inputs and exact CSV.
+The host-side negative control changes 362 to 363 after the reply and must
+fail with `Incorrect CSV` (exit 1).
