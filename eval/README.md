@@ -70,8 +70,19 @@ The public synthetic seed drives fixture senders and codes, not transport IDs.
 recovery); `tool_calls` counts handler events including the failed read (5),
 or zero without a tool provider. Incomplete measurements have a reason.
 Only fixed diagnostics are exported; do not publish raw runner logs.
-Check exit status and require all three distinct scenarios once each: skipped
-or never-started cases and hard interruptions can leave missing rows, not passes.
+Check runner exit status separately (zero normally, nonzero for controls).
+Then validate each file, including after a runner failure:
+
+```
+python3 eval/check_results.py pytest "$out/pytest.jsonl"
+python3 eval/check_results.py inspect-ai "$out/inspect.jsonl"
+```
+
+Append `--profile negative` for the combined controls or `--profile missing-reply`
+for reply loss. Exit zero means exactly one expected outcome per scenario,
+including the expected failures and diagnostics, not three passing trials.
+Missing, duplicate and skipped trials are errors. Use a fresh file: rows from
+different invocations of the same revision cannot reliably be distinguished.
 
 ## Sender isolation
 
